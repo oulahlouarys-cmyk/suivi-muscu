@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Suivi muscu et sommeil</title>
-<meta name="claude:search" content="Application personnelle de suivi de musculation et de sommeil. On lance la séance prévue dans la semaine type, on note charges et répétitions série par série avec un minuteur de repos et un mode EMOM, puis on enregistre ses nuits (coucher, réveil, qualité). Bande noire et détails vert citron, tableau de la semaine, courbes de progression et barres d'horaires de sommeil ; carnet d'entraînement, workout log, sleep tracker.">
+<meta name="claude:search" content="Application personnelle de suivi de musculation et de sommeil. On lance la séance prévue dans la semaine type, on note charges et répétitions série par série avec un minuteur de repos et un mode EMOM, puis on enregistre ses nuits (coucher, réveil, qualité) et on coche chaque jour un défi de 3 mois dans un calendrier. Bande noire et détails vert citron, tableau de la semaine, courbes de progression et barres d'horaires de sommeil ; carnet d'entraînement, workout log, sleep tracker.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -201,6 +201,20 @@ summary .mut{text-align:end}
 .pa{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .narrow{max-width:260px}
 
+.cbar{height:14px;border-radius:7px;background:var(--card);overflow:hidden;margin-bottom:8px}
+.cbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:7px}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:28px 36px;margin-top:24px}
+.mo h3{margin-bottom:10px}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{font-size:13px;color:var(--mut);text-align:center}
+.cd{aspect-ratio:1/1;min-height:42px;border-radius:10px;border:0;background:var(--card);color:var(--ink);font:700 19px/1 var(--c);display:grid;place-items:center;cursor:pointer;padding:0}
+.cd.out{background:none;color:var(--line);cursor:default}
+.cd.fut{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--mut);cursor:default}
+.cd.miss{color:var(--mut);text-decoration:line-through}
+.cd.ok{background:var(--acc);color:#0a0a0a}
+.cd.now{box-shadow:inset 0 0 0 3px var(--ink)}
+.hero .btn.done{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.hero .btn.done svg{color:var(--acc)}
 .note{background:var(--acc);color:#0a0a0a;padding:12px max(16px,4vw);font-weight:500}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}
 .mbox{background:var(--bg);color:var(--ink);border-radius:16px;padding:24px;max-width:440px;width:100%}
@@ -215,7 +229,7 @@ footer{color:var(--mut);font-size:15px;border-top:1px solid var(--line)}
 <claude-header>
  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#0a0a0a"/><path d="M7.5 11v8M11 8.5v13M19 8.5v13M22.5 11v8M11 15h8" stroke="#c6ff3d" stroke-width="2.6" stroke-linecap="round"/></svg><span>Mon suivi</span></div>
  <nav aria-label="Sections">
-  <a href="#aujourdhui">Aujourd’hui</a><a href="#seance">Séance</a><a href="#sommeil">Sommeil</a><a href="#historique">Historique</a><a href="#programme">Programme</a>
+  <a href="#aujourdhui">Aujourd’hui</a><a href="#seance">Séance</a><a href="#defi">Défi</a><a href="#sommeil">Sommeil</a><a href="#historique">Historique</a><a href="#programme">Programme</a>
  </nav>
 </claude-header>
 <div class="note" id="local" hidden>Connexion au compte indisponible : tes données restent dans ce navigateur. Pense à les copier de temps en temps (Programme, puis Sauvegarde).</div>
@@ -240,6 +254,19 @@ footer{color:var(--mut);font-size:15px;border-top:1px solid var(--line)}
 
 <section class="view" id="v-seance" hidden>
  <div class="band"><div class="wrap" id="sess"></div></div>
+</section>
+
+<section class="view" id="v-defi" hidden>
+ <div class="band hero"><div class="wrap hg">
+  <div><p class="kick" id="df-range"></p><h1 id="df-title">Défi 3 mois</h1><p id="df-sub"></p>
+   <div class="row"><button class="btn white" id="df-today">Cocher aujourd’hui</button></div></div>
+  <dl class="kpis" id="df-kpis"></dl>
+ </div></div>
+ <div class="band"><div class="wrap">
+  <div class="cbar"><i id="df-bar"></i></div>
+  <p class="mut" id="df-cap"></p>
+  <div class="cal" id="df-cal"></div>
+ </div></div>
 </section>
 
 <section class="view" id="v-sommeil" hidden>
@@ -472,7 +499,7 @@ function sstats(){
 }
 
 /* ---------- navigation ---------- */
-const VIEWS=['aujourdhui','seance','sommeil','historique','programme'];
+const VIEWS=['aujourdhui','seance','defi','sommeil','historique','programme'];
 let view='aujourdhui';
 function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'aujourdhui';
@@ -488,6 +515,7 @@ function render(){
  if(!cur){const u=all().filter(s=>!s.end).sort((a,b)=>(b.start||0)-(a.start||0))[0];if(u){cur=clone(u);built=null}}
  if(view==='aujourdhui')renderToday();
  else if(view==='seance')renderSess();
+ else if(view==='defi')renderDefi();
  else if(view==='sommeil')renderSleep();
  else if(view==='historique')renderHist();
  else if(view==='programme'&&!pdDirty)renderProg();
@@ -533,7 +561,49 @@ function renderDay(){
  else if(d<=t)act=p.t!=='repos'&&!ss.length?`<button class="btn" data-go="start">${d===t?'Commencer':'Saisir cette séance'}</button>`:'<button class="btn ghost" data-go="choose">Ajouter une séance</button>';
  const night=n?`<p class="big">${fh(dur(n))}</p><p class="mut">${esc(n.bed)} → ${esc(n.wake)}${n.q?' · qualité '+n.q+'/5':''}</p><button class="btn ghost" data-go="night">Modifier</button>`:(d<=t?'<p class="mut">Pas notée.</p><button class="btn ghost" data-go="night">Noter cette nuit</button>':'<p class="mut">À venir.</p>');
  const sh=p.sh.length?p.sh.map(x=>`<label class="chk"><input type="checkbox" data-sh="${x}" ${dd[x]?'checked':''}>Shaker ${x}</label>`).join(''):'<p class="mut">Aucun shaker prévu ce jour.</p>';
- $('#day').innerHTML=`<h3>${fLong(d)}</h3><div class="dg"><div><h4>Entraînement</h4>${tr}${act}</div><div><h4>Nuit (réveil ce jour)</h4>${night}</div><div><h4>Shakers</h4>${sh}</div></div>`;
+ const df=d<CH0||d>CH1?'<p class="mut">Hors période du défi.</p>':d>t?'<p class="mut">À venir.</p>':`<label class="chk"><input type="checkbox" data-ch${chOn(d)?' checked':''}>Jour ${chIdx(d)} sur ${chTot()} coché</label>`;
+ $('#day').innerHTML=`<h3>${fLong(d)}</h3><div class="dg"><div><h4>Entraînement</h4>${tr}${act}</div><div><h4>Nuit (réveil ce jour)</h4>${night}</div><div><h4>Shakers</h4>${sh}</div><div><h4>Défi 3 mois</h4>${df}</div></div>`;
+}
+
+/* ---------- défi 3 mois ---------- */
+const CH0='2026-12-16',CH1='2027-03-16';
+const chOn=d=>!!(S.days[d]&&S.days[d].ch);
+const dd=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const chTot=()=>dd(CH0,CH1)+1;
+const chIdx=d=>dd(CH0,d)+1;
+function chStats(){
+ const t=today();let n=0,best=0,run=0;
+ for(let d=CH0;d<=CH1;d=addD(d,1)){if(chOn(d)){n++;run++;if(run>best)best=run}else run=0}
+ let cur=0,d=t>CH1?CH1:t;if(!chOn(d))d=addD(d,-1);while(d>=CH0&&chOn(d)){cur++;d=addD(d,-1)}
+ return {n,best,cur,tot:chTot(),left:t<CH0?chTot():Math.max(0,dd(t,CH1))};
+}
+function chToggle(d,on){
+ if(d<CH0||d>CH1)return;
+ if(d>today()){toast('Ce jour n’est pas encore arrivé');return}
+ const o=clone(S.days[d]||{});o.date=d;o.sh=o.sh||{};o.ch=on===undefined?!o.ch:!!on;
+ put('days',d,o);
+ if(o.ch){const st=chStats();toast(`Jour ${chIdx(d)} coché${st.cur>1?' · série de '+st.cur+' jours':''}`)}
+ render();
+}
+function renderDefi(){
+ const t=today(),st=chStats(),s=n=>n>1?'s':'';
+ $('#df-range').textContent=`Du ${fLong(CH0).toLowerCase()} au ${fLong(CH1).toLowerCase()}`;
+ $('#df-title').textContent=t<CH0?'Le défi commence le 16 décembre':t>CH1?`Défi terminé : ${st.n} jours sur ${st.tot}`:`Jour ${chIdx(t)} sur ${st.tot}`;
+ $('#df-sub').textContent=`${st.n} jour${s(st.n)} coché${s(st.n)} · ${st.left} jour${s(st.left)} restant${s(st.left)}`;
+ const b=$('#df-today'),inR=t>=CH0&&t<=CH1;b.hidden=!inR;
+ if(inR){const on=chOn(t);b.classList.toggle('done',on);b.innerHTML=on?CHECK+' Aujourd’hui coché':'Cocher aujourd’hui';b.setAttribute('aria-pressed',on)}
+ $('#df-kpis').innerHTML=kp([['Jours cochés',`${st.n} / ${st.tot}`],['Série en cours',`${st.cur} j`],['Meilleure série',`${st.best} j`]]);
+ $('#df-bar').style.width=(st.n/st.tot*100)+'%';
+ $('#df-cap').textContent=`${Math.round(st.n/st.tot*100)} % du défi coché. Touche un jour pour le cocher ou le décocher.`;
+ const months=[];for(let d=CH0.slice(0,8)+'01';d<=CH1;){const m=parse(d);months.push(m);d=ymd(new Date(m.getFullYear(),m.getMonth()+1,1))}
+ $('#df-cal').innerHTML=months.map(m=>{
+  const y=m.getFullYear(),mo=m.getMonth(),n=new Date(y,mo+1,0).getDate(),first=ymd(new Date(y,mo,1));
+  let cells='LMMJVSD'.split('').map(l=>`<span class="wd">${l}</span>`).join('')+'<span></span>'.repeat(dow(first));
+  for(let i=1;i<=n;i++){const d=ymd(new Date(y,mo,i));
+   if(d<CH0||d>CH1){cells+=`<span class="cd out">${i}</span>`;continue}
+   const on=chOn(d),c=['cd',on?'ok':d>t?'fut':d<t?'miss':'',d===t?'now':''].filter(Boolean).join(' ');
+   cells+=`<button class="${c}" data-cd="${d}" aria-pressed="${on}" aria-label="${fLong(d)}, jour ${chIdx(d)}${on?', coché':''}">${i}</button>`}
+  return `<div class="mo"><h3>${MONTHS[mo][0].toUpperCase()+MONTHS[mo].slice(1)} ${y}</h3><div class="mg">${cells}</div></div>`}).join('');
 }
 
 /* ---------- séance ---------- */
@@ -720,7 +790,10 @@ $('#wk-p').addEventListener('click',()=>wkGo(-7));
 $('#wk-n').addEventListener('click',()=>wkGo(7));
 $('#day').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const a=b.dataset.go;
  if(a==='start')start(plan(sel).t,sel);else if(a==='resume')go('seance');else if(a==='choose'){chooseDate=sel;go('seance')}else if(a==='night'){sfDate=sel;go('sommeil')}});
-$('#day').addEventListener('change',e=>{const t=e.target;if(!t.dataset.sh)return;const o=clone(S.days[sel]||{sh:{}});o.sh=o.sh||{};o.sh[t.dataset.sh]=t.checked;o.date=sel;put('days',sel,o)});
+$('#day').addEventListener('change',e=>{const t=e.target;if(t.hasAttribute('data-ch')){chToggle(sel,t.checked);return}if(!t.dataset.sh)return;const o=clone(S.days[sel]||{sh:{}});o.sh=o.sh||{};o.sh[t.dataset.sh]=t.checked;o.date=sel;put('days',sel,o)});
+
+$('#df-today').addEventListener('click',()=>chToggle(today()));
+$('#df-cal').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(b)chToggle(b.dataset.cd)});
 
 const sess=$('#sess');
 sess.addEventListener('input',e=>{
