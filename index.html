@@ -117,7 +117,6 @@ nav a[aria-current]{color:var(--bg);background:var(--ink)}
 
 .lg-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
 .lg-st{display:grid;justify-items:end}
-#lg-time{font:700 40px/1 var(--c);font-variant-numeric:tabular-nums}
 .exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:12px;margin-bottom:20px}
 .ex{background:var(--card);border-radius:16px;padding:16px}
 .ex header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin-bottom:6px}
@@ -575,7 +574,7 @@ function renderSess(force){
  }
  if(built===cur.id&&!force)return;
  built=cur.id;const ed=!!cur.end;
- el.innerHTML=`<div class="lg-hd"><div><p class="kick">${fLong(cur.date)}${ed?' · modification':cur.retro?' · saisie après coup':''}</p><h1 class="h1s">${esc(cur.name)}</h1></div><div class="lg-st">${ed||cur.retro?'':'<strong id="lg-time">0:00</strong>'}<span class="mut" id="lg-prog">${prog(cur)}</span></div></div>
+ el.innerHTML=`<div class="lg-hd"><div><p class="kick">${fLong(cur.date)}${ed?' · modification':cur.retro?' · saisie après coup':''}</p><h1 class="h1s">${esc(cur.name)}</h1></div><div class="lg-st"><span class="mut" id="lg-prog">${prog(cur)}</span></div></div>
   ${cur.w==='street'?'<p class="mut">Abdos : ajoute tes exercices avec le champ sous les cartes.</p>':''}
   <div class="exs">${cur.ex.map(exCard).join('')}</div>
   <form class="addf" id="add-f"><input id="add-n" placeholder="Ajouter un exercice (ex. gainage)" aria-label="Nom de l’exercice à ajouter"><button class="btn ghost">Ajouter</button></form>
@@ -619,7 +618,6 @@ function startTimer(sec,label,emom){
 function stopTimer(){tmr=null;mute();$('#timer').hidden=true;document.body.classList.remove('tm')}
 function adj(ms){if(!tmr)return;tmr.dur=Math.max(1000,tmr.dur+ms);tmr.fired=false;$('#timer').classList.remove('fin');mute();audio();const left=(tmr.dur-(Date.now()-tmr.t0))/1000;if(left>0){beep(left);beep(left+0.5)}tick()}
 function tick(){
- const lt=$('#lg-time');if(lt&&cur&&!cur.end&&!cur.retro)lt.textContent=elap(Date.now()-cur.start);
  if(!tmr)return;
  const el=Date.now()-tmr.t0,left=tmr.dur-el;let lab=tmr.label,tx=cd(left);
  if(tmr.emom){
